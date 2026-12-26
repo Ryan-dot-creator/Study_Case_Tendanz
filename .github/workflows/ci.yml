@@ -1,0 +1,21 @@
+name: DevSecOps Pipeline
+#trigger
+on:
+  push:
+  pull_request:
+permissions: 
+  contents: read
+#define jobs
+jobs:
+  build: 
+    name: Build docker image 
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the Code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build -t assurquote:${{ github.sha }} .
