@@ -105,3 +105,33 @@ jobs:
         if: always()
         run: |
           jq -er '"### Gitleaks findings = \(length)"' reports/gitleaks.json >> "$GITHUB_STEP_SUMMARY"
+
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      - name: Hadolint
+        run: docker run --rm -i hadolint/hadolint:v2.17.0 hadolint --no-fail --format json - < Dockerfile > reports/hadolint.json
+
+      - name: Semgrep
+        run: docker run --rm -v "$PWD:/src:ro" -v "$PWD/reports:/reports" semgrep/semgrep:1.190.0 semgrep scan --config p/default --metrics=off --json-output=/reports/semgrep.json
+
+
+      - name: Code summary
+        run: |
+          {
+            jq -r '"### Hadolint findings = \(length)"' reports/hadolint.json
+            jq -r '"### Semgrep findings = \(.results | length)"' reports/semgrep.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save code reports
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: code-reports
+          path: reports/
+          if-no-files-found: error
