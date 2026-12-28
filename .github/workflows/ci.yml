@@ -89,7 +89,13 @@ jobs:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
         run: |
           test -n "$SLACK_WEBHOOK" || exit 0
-          curl -fsS --max-time 10 --json '{"text":"Trivy check failed. https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"}' "$SLACK_WEBHOOK"
+          text="🚨 *Trivy check failed*
+          Project: $GITHUB_REPOSITORY
+          Branch: ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}
+          Triggered by: $GITHUB_ACTOR
+          Commit: ${GITHUB_SHA::7}
+          Details: <https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|View workflow run>"
+          jq -n --arg text "$text" '{text: $text}' | curl -fsS --max-time 10 --json @- "$SLACK_WEBHOOK"
 
   gitleaks:
     runs-on: ubuntu-latest
@@ -122,7 +128,13 @@ jobs:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
         run: |
           test -n "$SLACK_WEBHOOK" || exit 0
-          curl -fsS --max-time 10 --json '{"text":"Gitleaks check failed. https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"}' "$SLACK_WEBHOOK"
+          text="🚨 *Gitleaks check failed*
+          Project: $GITHUB_REPOSITORY
+          Branch: ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}
+          Triggered by: $GITHUB_ACTOR
+          Commit: ${GITHUB_SHA::7}
+          Details: <https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|View workflow run>"
+          jq -n --arg text "$text" '{text: $text}' | curl -fsS --max-time 10 --json @- "$SLACK_WEBHOOK"
 
   sast:
     runs-on: ubuntu-latest
